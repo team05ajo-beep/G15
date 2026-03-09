@@ -24,18 +24,38 @@ const PRIZES: Prize[] = [
   { id: 7, name: 'Roti Bakar', color: '#FF1744', textColor: '#FFFFFF' },
 ];
 
+const ALLOWED_CODES = ['B01', 'G12', 'G25', 'G58'];
+
 export default function App() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState<Prize | null>(null);
   const [history, setHistory] = useState<Prize[]>([]);
   const [rotation, setRotation] = useState(0);
+  const [inputCode, setInputCode] = useState('');
+  const [activeCode, setActiveCode] = useState<string | null>(null);
+  const [usedCodes, setUsedCodes] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const controls = useAnimation();
 
   // Shuffle prizes for the legend to make it "random" as requested
   const [shuffledPrizes] = useState(() => [...PRIZES].sort(() => Math.random() - 0.5));
 
+  const validateCode = () => {
+    const code = inputCode.trim().toUpperCase();
+    if (!ALLOWED_CODES.includes(code)) {
+      setError('KODE TIDAK VALID');
+      return;
+    }
+    if (usedCodes.includes(code)) {
+      setError('KODE SUDAH DIGUNAKAN');
+      return;
+    }
+    setActiveCode(code);
+    setError(null);
+  };
+
   const spinWheel = async () => {
-    if (isSpinning) return;
+    if (isSpinning || !activeCode) return;
 
     setIsSpinning(true);
     setWinner(null);
@@ -62,6 +82,9 @@ export default function App() {
 
     setWinner(prize);
     setHistory(prev => [prize, ...prev].slice(0, 8));
+    setUsedCodes(prev => [...prev, activeCode]);
+    setActiveCode(null);
+    setInputCode('');
     setIsSpinning(false);
   };
 
@@ -96,9 +119,59 @@ export default function App() {
               Lucky<br /><span className="text-blue-500">Spin</span>
             </h1>
             <p className="text-white/40 text-xs md:text-sm max-w-xs font-medium mx-auto lg:mx-0">
-              Edisi Spesial Doorprize. Putar roda dan menangkan hadiah eksklusif malam ini.
+              Edisi Spesial Doorprize. Masukkan kode unik Anda untuk mendapatkan kesempatan putar roda.
             </p>
           </motion.div>
+
+          {/* Code Entry Panel */}
+          <div className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 p-6 md:p-8 rounded-[2rem] shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 mb-2">
+              <Gift className="text-blue-400 w-5 h-5" />
+              <h2 className="text-sm font-bold uppercase tracking-widest">Klaim Tiket</h2>
+            </div>
+            
+            {!activeCode ? (
+              <div className="space-y-4">
+                <div className="relative">
+                  <input 
+                    type="text" 
+                    value={inputCode}
+                    onChange={(e) => {
+                      setInputCode(e.target.value);
+                      setError(null);
+                    }}
+                    placeholder="MASUKKAN KODE (B01, G12...)"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm font-bold tracking-widest uppercase focus:outline-none focus:border-blue-500/50 transition-colors placeholder:text-white/10"
+                  />
+                  {error && (
+                    <motion.p 
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="text-[10px] font-bold text-red-500 mt-2 tracking-widest"
+                    >
+                      {error}
+                    </motion.p>
+                  )}
+                </div>
+                <button 
+                  onClick={validateCode}
+                  className="w-full bg-blue-600 hover:bg-blue-500 text-white font-black text-xs tracking-[0.2em] uppercase py-4 rounded-2xl transition-all shadow-[0_0_20px_rgba(37,99,235,0.2)] active:scale-95"
+                >
+                  VERIFIKASI KODE
+                </button>
+              </div>
+            ) : (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-6 text-center space-y-2"
+              >
+                <p className="text-[10px] font-bold text-blue-400 tracking-[0.3em] uppercase">Tiket Aktif</p>
+                <h4 className="text-2xl font-black italic tracking-tighter">{activeCode}</h4>
+                <p className="text-[10px] text-white/40 font-medium">SIAP UNTUK DIPUTAR!</p>
+              </motion.div>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-6">
             <div className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 p-6 md:p-8 rounded-[2rem] shadow-2xl">
@@ -279,18 +352,18 @@ export default function App() {
             <div className="absolute bottom-[-30px] md:bottom-[-40px] left-1/2 -translate-x-1/2 z-50">
               <button
                 onClick={spinWheel}
-                disabled={isSpinning}
+                disabled={isSpinning || !activeCode}
                 className={`group relative px-8 md:px-12 py-4 md:py-5 rounded-full font-black text-xs md:text-sm tracking-[0.3em] uppercase transition-all transform active:scale-95 overflow-hidden ${
-                  isSpinning 
+                  isSpinning || !activeCode
                   ? 'bg-white/5 text-white/20 cursor-not-allowed' 
                   : 'bg-white text-black hover:shadow-[0_0_40px_rgba(255,255,255,0.3)]'
                 }`}
               >
                 <span className="relative z-10 flex items-center gap-3">
-                  {isSpinning ? 'Spinning...' : 'Spin Now'}
-                  {!isSpinning && <RotateCcw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />}
+                  {isSpinning ? 'Spinning...' : !activeCode ? 'Masukkan Kode' : 'Spin Now'}
+                  {!isSpinning && activeCode && <RotateCcw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />}
                 </span>
-                {!isSpinning && (
+                {!isSpinning && activeCode && (
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                 )}
               </button>
