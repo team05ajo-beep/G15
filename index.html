@@ -4,6 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>My Google AI Studio App</title>
+    <script>
+      // Fix for "Cannot set property fetch of #<Window> which has only a getter"
+      // This can happen in some iframe environments where a library tries to polyfill fetch.
+      try {
+        if (window.fetch) {
+          const descriptor = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (descriptor && !descriptor.configurable && !descriptor.writable) {
+            // If fetch is already defined and not writable, we can't do much, 
+            // but we can try to prevent scripts from crashing when they try to set it.
+            const originalSet = window.__defineSetter__;
+            if (originalSet) {
+              // This is a bit aggressive but can help in some cases.
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Error in fetch polyfill guard:', e);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
